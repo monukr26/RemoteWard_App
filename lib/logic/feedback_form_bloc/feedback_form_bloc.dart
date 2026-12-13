@@ -21,6 +21,7 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     on<FeedbackBugDescriptionUpdated>(_onBugDescriptionUpdated);
     on<FeedbackGalleryImagesRequested>(_onGalleryImagesRequested);
     on<FeedbackCameraCaptureRequested>(_onCameraCaptureRequested);
+    on<FeedbackVideoPickRequested>(_onVideoPickRequested);
     on<FeedbackMediaRemoved>(_onMediaRemoved);
     on<FeedbackSubmitted>(_onSubmitted);
     on<FeedbackFormReset>(_onFormReset);
@@ -35,10 +36,9 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
   ) {
     emit(
       state.copyWith(
-        reporterName: event.reporterName.trim(),
-        reporterEmail: event.reporterEmail.trim(),
-        category: event.category,
-        severity: event.severity,
+        userName: event.userName.trim(),
+        userEmail: event.userEmail.trim(),
+        userContact: event.userContact.trim(),
         status: FeedbackFormStatus.editing,
         clearFailure: true,
       ),
@@ -51,9 +51,8 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
   ) {
     emit(
       state.copyWith(
-        title: event.title.trim(),
-        description: event.description.trim(),
-        stepsToReproduce: event.stepsToReproduce?.trim() ?? '',
+        bugTitle: event.bugTitle.trim(),
+        bugDescription: event.bugDescription.trim(),
         status: FeedbackFormStatus.editing,
         clearFailure: true,
       ),
@@ -64,7 +63,12 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     FeedbackGalleryImagesRequested event,
     Emitter<FeedbackFormState> emit,
   ) async {
-    emit(state.copyWith(status: FeedbackFormStatus.pickingMedia, clearFailure: true));
+    emit(
+      state.copyWith(
+        status: FeedbackFormStatus.pickingMedia,
+        clearFailure: true,
+      ),
+    );
     try {
       final picked = await _mediaService.pickGalleryImages();
       final updated = {...state.mediaPaths, ...picked}.toList();
@@ -88,9 +92,45 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     FeedbackCameraCaptureRequested event,
     Emitter<FeedbackFormState> emit,
   ) async {
-    emit(state.copyWith(status: FeedbackFormStatus.pickingMedia, clearFailure: true));
+    emit(
+      state.copyWith(
+        status: FeedbackFormStatus.pickingMedia,
+        clearFailure: true,
+      ),
+    );
     try {
       final path = await _mediaService.captureFromCamera();
+      final updated = path != null && !state.mediaPaths.contains(path)
+          ? [...state.mediaPaths, path]
+          : state.mediaPaths;
+      emit(
+        state.copyWith(
+          mediaPaths: updated,
+          status: FeedbackFormStatus.editing,
+        ),
+      );
+    } on Failure catch (failure) {
+      emit(
+        state.copyWith(
+          status: FeedbackFormStatus.failure,
+          failure: failure,
+        ),
+      );
+    }
+  }
+
+  Future<void> _onVideoPickRequested(
+    FeedbackVideoPickRequested event,
+    Emitter<FeedbackFormState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        status: FeedbackFormStatus.pickingMedia,
+        clearFailure: true,
+      ),
+    );
+    try {
+      final path = await _mediaService.pickVideoFromGallery();
       final updated = path != null && !state.mediaPaths.contains(path)
           ? [...state.mediaPaths, path]
           : state.mediaPaths;
@@ -115,25 +155,33 @@ class FeedbackFormBloc extends Bloc<FeedbackFormEvent, FeedbackFormState> {
     Emitter<FeedbackFormState> emit,
   ) {
     final updated = state.mediaPaths.where((p) => p != event.path).toList();
-    emit(state.copyWith(mediaPaths: updated, status: FeedbackFormStatus.editing));
+    emit(
+      state.copyWith(
+        mediaPaths: updated,
+        status: FeedbackFormStatus.editing,
+      ),
+    );
   }
 
   Future<void> _onSubmitted(
     FeedbackSubmitted event,
     Emitter<FeedbackFormState> emit,
   ) async {
-    emit(state.copyWith(status: FeedbackFormStatus.submitting, clearFailure: true));
+    emit(
+      state.copyWith(
+        status: FeedbackFormStatus.submitting,
+        clearFailure: true,
+      ),
+    );
     try {
       final persisted = await _feedbackRepository.submitFeedback(
-        userId: event.userId,
-        reporterName: state.reporterName,
-        reporterEmail: state.reporterEmail,
-        category: state.category,
-        severity: state.severity,
-        title: state.title,
-        description: state.description,
-        stepsToReproduce:
-            state.stepsToReproduce.isEmpty ? null : state.stepsToReproduce,
+        deviceOwnerName: event.deviceOwnerName,
+        deviceOwnerEmail: event.deviceOwnerEmail,
+        userName: state.userName,
+        userEmail: state.userEmail,
+        userContact: state.userContact,
+        bugTitle: state.bugTitle,
+        bugDescription: state.bugDescription,
         mediaPaths: state.mediaPaths,
       );
       emit(

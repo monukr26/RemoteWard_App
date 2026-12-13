@@ -6,7 +6,7 @@ import 'package:remoeward_app/main.dart';
 void main() {
   setUp(() async {
     await sl.reset();
-    await setupServiceLocator();
+    await setupLocator();
   });
 
   testWidgets('FeedbackCollectorApp renders LoginScreen when unauthenticated',

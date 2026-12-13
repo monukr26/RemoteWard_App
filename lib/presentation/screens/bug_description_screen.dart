@@ -8,7 +8,7 @@ import '../widgets/primary_button.dart';
 import '../widgets/step_progress_header.dart';
 import 'media_collection_screen.dart';
 
-/// Step 2: Captures bug title, detailed description, and reproduction steps.
+/// Step 2: Captures bug title and detailed description.
 class BugDescriptionScreen extends StatefulWidget {
   const BugDescriptionScreen({super.key});
 
@@ -20,22 +20,19 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
-  late final TextEditingController _stepsController;
 
   @override
   void initState() {
     super.initState();
     final state = context.read<FeedbackFormBloc>().state;
-    _titleController = TextEditingController(text: state.title);
-    _descriptionController = TextEditingController(text: state.description);
-    _stepsController = TextEditingController(text: state.stepsToReproduce);
+    _titleController = TextEditingController(text: state.bugTitle);
+    _descriptionController = TextEditingController(text: state.bugDescription);
   }
 
   @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
-    _stepsController.dispose();
     super.dispose();
   }
 
@@ -44,9 +41,8 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
 
     context.read<FeedbackFormBloc>().add(
           FeedbackBugDescriptionUpdated(
-            title: _titleController.text,
-            description: _descriptionController.text,
-            stepsToReproduce: _stepsController.text,
+            bugTitle: _titleController.text,
+            bugDescription: _descriptionController.text,
           ),
         );
 
@@ -72,17 +68,17 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
                 totalSteps: 3,
                 title: 'Describe the issue',
                 subtitle:
-                    'Provide a clear summary and how our team can reproduce it.',
+                    'Provide a concise bug title and clear reproduction details.',
               ),
               const SizedBox(height: AppSpacing.xl),
               FeedbackTextField(
                 controller: _titleController,
-                label: 'Summary Title',
+                label: 'Bug / Issue Title',
                 hint: 'e.g., Checkout screen freezes after tapping Pay',
                 textInputAction: TextInputAction.next,
                 validator: (value) {
                   if (value == null || value.trim().length < 4) {
-                    return 'Please provide a summary of at least 4 characters.';
+                    return 'Please provide a title of at least 4 characters.';
                   }
                   return null;
                 },
@@ -91,21 +87,14 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
               FeedbackTextField(
                 controller: _descriptionController,
                 label: 'Detailed Description',
-                hint: 'Describe expected vs. actual behavior...',
-                maxLines: 5,
+                hint: 'Describe expected vs. actual behavior and steps...',
+                maxLines: 6,
                 validator: (value) {
                   if (value == null || value.trim().length < 10) {
                     return 'Please provide at least 10 characters of detail.';
                   }
                   return null;
                 },
-              ),
-              const SizedBox(height: AppSpacing.md),
-              FeedbackTextField(
-                controller: _stepsController,
-                label: 'Steps to Reproduce (Optional)',
-                hint: '1. Open app\n2. Tap submit\n3. Observe error',
-                maxLines: 4,
               ),
               const SizedBox(height: AppSpacing.xl),
               PrimaryButton(

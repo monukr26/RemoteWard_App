@@ -3,7 +3,7 @@ import 'package:local_auth/local_auth.dart';
 
 import '../errors/failures.dart';
 
-/// Low-level wrapper over `local_auth` for biometric verification gates.
+/// Low-level wrapper over `local_auth` protecting owner-only operations.
 class BiometricService {
   BiometricService({LocalAuthentication? localAuth})
       : _localAuth = localAuth ?? LocalAuthentication();
@@ -24,8 +24,10 @@ class BiometricService {
     }
   }
 
-  /// Prompts the user for biometric / device credential verification.
-  Future<bool> authenticate({
+  /// Authenticates the device owner using biometrics (fingerprint/face) with
+  /// device PIN/pattern/password fallback (`biometricOnly: false`) and sticky
+  /// foreground persistence (`persistAcrossBackgrounding: true`).
+  Future<bool> authenticateOwner({
     String reason = 'Verify your identity to export feedback records.',
   }) async {
     try {
@@ -46,7 +48,7 @@ class BiometricService {
 
       if (!authenticated) {
         throw const BiometricFailure(
-          message: 'Biometric verification was cancelled or did not match.',
+          message: 'Owner verification was cancelled or did not match.',
           code: 'auth_failed',
         );
       }

@@ -7,15 +7,15 @@ import '../../logic/feedback_form_bloc/feedback_form_bloc.dart';
 import '../services/auth_service.dart';
 import '../services/biometric_service.dart';
 import '../services/database_service.dart';
-import '../services/device_metadata_service.dart';
+import '../services/device_info_service.dart';
 import '../services/media_service.dart';
 import '../services/storage_service.dart';
 
 /// Global [GetIt] dependency injection container.
 final GetIt sl = GetIt.instance;
 
-/// Registers all core services, repositories, and presentation BLoCs/Cubits.
-Future<void> setupServiceLocator() async {
+/// Registers all core services, repositories, and BLoCs/Cubits in `get_it`.
+Future<void> setupLocator() async {
   // Core Platform & Persistence Services
   if (!sl.isRegistered<DatabaseService>()) {
     sl.registerLazySingleton<DatabaseService>(DatabaseService.new);
@@ -29,8 +29,8 @@ Future<void> setupServiceLocator() async {
   if (!sl.isRegistered<BiometricService>()) {
     sl.registerLazySingleton<BiometricService>(BiometricService.new);
   }
-  if (!sl.isRegistered<DeviceMetadataService>()) {
-    sl.registerLazySingleton<DeviceMetadataService>(DeviceMetadataService.new);
+  if (!sl.isRegistered<DeviceInfoService>()) {
+    sl.registerLazySingleton<DeviceInfoService>(DeviceInfoService.new);
   }
   if (!sl.isRegistered<MediaService>()) {
     sl.registerLazySingleton<MediaService>(MediaService.new);
@@ -40,9 +40,9 @@ Future<void> setupServiceLocator() async {
   if (!sl.isRegistered<FeedbackRepository>()) {
     sl.registerLazySingleton<FeedbackRepository>(
       () => FeedbackRepositoryImpl(
-        databaseService: sl<DatabaseService>(),
+        deviceInfoService: sl<DeviceInfoService>(),
         storageService: sl<StorageService>(),
-        deviceMetadataService: sl<DeviceMetadataService>(),
+        databaseService: sl<DatabaseService>(),
       ),
     );
   }

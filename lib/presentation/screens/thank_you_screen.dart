@@ -10,7 +10,7 @@ import '../widgets/primary_button.dart';
 import '../widgets/status_banner.dart';
 import 'user_details_screen.dart';
 
-/// Confirmation screen with submission summary and biometric-protected CSV export.
+/// Confirmation screen displaying stored integrity details and biometric-gated CSV export.
 class ThankYouScreen extends StatelessWidget {
   const ThankYouScreen({
     super.key,
@@ -56,8 +56,8 @@ class ThankYouScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Your report has been securely stored on-device with a '
-                  'SHA-256 integrity checksum.',
+                  'Your report has been securely stored in SQLite with a '
+                  'SHA-256 tamper-detection hash.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: const Color(0xFF64748B),
                     height: 1.5,
@@ -69,21 +69,26 @@ class ThankYouScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(AppSpacing.md),
                     child: Column(
                       children: [
-                        _SummaryRow(label: 'Title', value: entry.title),
+                        _SummaryRow(label: 'Issue', value: entry.bugTitle),
                         const Divider(height: AppSpacing.lg),
                         _SummaryRow(
-                          label: 'Category',
-                          value: '${entry.category.label} · ${entry.severity.label}',
+                          label: 'Reporter',
+                          value: '${entry.userName} (${entry.userContact})',
                         ),
                         const Divider(height: AppSpacing.lg),
                         _SummaryRow(
                           label: 'Device',
-                          value: '${entry.deviceModel} (${entry.osVersion})',
+                          value: entry.userDevice,
                         ),
                         const Divider(height: AppSpacing.lg),
                         _SummaryRow(
-                          label: 'Checksum',
-                          value: '${entry.checksum.substring(0, 12)}...',
+                          label: 'Sync Status',
+                          value: entry.syncStatus,
+                        ),
+                        const Divider(height: AppSpacing.lg),
+                        _SummaryRow(
+                          label: 'SHA-256',
+                          value: '${entry.integrityHash.substring(0, 12)}...',
                         ),
                       ],
                     ),
@@ -99,7 +104,7 @@ class ThankYouScreen extends StatelessWidget {
                           StatusBanner(
                             message:
                                 'Exported ${exportState.result.recordCount} '
-                                'record(s) to Downloads/${exportState.result.fileName}',
+                                'record(s) to Downloads/FeedbackCollector/${exportState.result.fileName}',
                           ),
                           const SizedBox(height: AppSpacing.md),
                         ] else if (exportState is ExportError) ...[
@@ -119,7 +124,7 @@ class ThankYouScreen extends StatelessWidget {
                           icon: const Icon(Icons.fingerprint_rounded),
                           label: Text(
                             exportState is ExportAuthenticating
-                                ? 'Verifying biometrics...'
+                                ? 'Verifying owner...'
                                 : exportState is ExportInProgress
                                     ? 'Exporting CSV...'
                                     : 'Export CSV to Downloads',
@@ -169,7 +174,7 @@ class _SummaryRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 88,
+          width: 92,
           child: Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(

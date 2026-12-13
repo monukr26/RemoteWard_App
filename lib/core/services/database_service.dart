@@ -1,22 +1,23 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-import '../errors/failures.dart';
 import '../../data/models/feedback_entry.dart';
+import '../errors/failures.dart';
 
-/// Low-level SQLite persistence service for [FeedbackEntry] records.
+/// Dedicated SQLite persistence service managing `feedback.db`.
 class DatabaseService {
   DatabaseService({DatabaseFactory? databaseFactory})
       : _databaseFactory = databaseFactory ?? databaseFactorySqflite;
 
-  static const String _dbName = 'remoeward_feedback.db';
+  static const String _dbName = 'feedback.db';
   static const int _dbVersion = 1;
   static const String tableName = 'feedback_entries';
 
   final DatabaseFactory _databaseFactory;
   Database? _database;
 
-  Future<Database> get database async {
+  /// Initializes and opens `feedback.db` with indexed columns and schema.
+  Future<Database> initDB() async {
     if (_database != null && _database!.isOpen) {
       return _database!;
     }
@@ -31,24 +32,26 @@ class DatabaseService {
             await db.execute('''
               CREATE TABLE $tableName (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id TEXT NOT NULL,
-                reporter_name TEXT NOT NULL,
-                reporter_email TEXT NOT NULL,
-                category TEXT NOT NULL,
-                severity TEXT NOT NULL,
-                title TEXT NOT NULL,
-                description TEXT NOT NULL,
-                steps_to_reproduce TEXT,
+                entry_uuid TEXT NOT NULL UNIQUE,
+                device_owner_name TEXT NOT NULL,
+                device_owner_email TEXT NOT NULL,
+                user_name TEXT NOT NULL,
+                user_email TEXT NOT NULL,
+                user_contact TEXT NOT NULL,
+                bug_title TEXT NOT NULL,
+                bug_description TEXT NOT NULL,
+                user_device TEXT NOT NULL,
                 media_paths TEXT NOT NULL,
-                device_model TEXT NOT NULL,
-                os_version TEXT NOT NULL,
-                app_version TEXT NOT NULL,
-                checksum TEXT NOT NULL,
+                integrity_hash TEXT NOT NULL,
+                sync_status TEXT NOT NULL DEFAULT 'PENDING',
                 created_at TEXT NOT NULL
               )
             ''');
             await db.execute(
               'CREATE INDEX idx_feedback_created_at ON $tableName (created_at DESC)',
+            );
+            await db.execute(
+              'CREATE INDEX idx_feedback_sync_status ON $tableName (sync_status)',
             );
           },
         ),
@@ -56,36 +59,39 @@ class DatabaseService {
       return _database!;
     } catch (e) {
       throw DbFailure(
-        message: 'Failed to open local feedback database.',
+        message: 'Failed to initialize local feedback database.',
         cause: e,
       );
     }
   }
 
-  /// Inserts a [FeedbackEntry] and returns the persisted row with generated ID.
+  /// Inserts a [FeedbackEntry] inside a SQLite transaction using parameterized
+  /// bindings and returns the persisted record with its row ID.
   Future<FeedbackEntry> insertFeedback(FeedbackEntry entry) async {
     try {
-      final db = await database;
-      final id = await db.insert(
-        tableName,
-        entry.toMap(),
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-      return entry.copyWith(id: id);
+      final db = await initDB();
+      final insertedId = await db.transaction((txn) async {
+        return txn.insert(
+          tableName,
+          entry.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      });
+      return entry.copyWith(id: insertedId);
     } on DbFailure {
       rethrow;
     } catch (e) {
       throw DbFailure(
-        message: 'Failed to save feedback entry to SQLite.',
+        message: 'Failed to insert feedback entry into SQLite.',
         cause: e,
       );
     }
   }
 
-  /// Retrieves all stored feedback entries ordered newest first.
+  /// Retrieves all feedback entries ordered newest first.
   Future<List<FeedbackEntry>> getAllFeedback() async {
     try {
-      final db = await database;
+      final db = await initDB();
       final rows = await db.query(
         tableName,
         orderBy: 'created_at DESC',
@@ -95,33 +101,39 @@ class DatabaseService {
       rethrow;
     } catch (e) {
       throw DbFailure(
-        message: 'Failed to query feedback entries from SQLite.',
+        message: 'Failed to load feedback entries from SQLite.',
         cause: e,
       );
     }
   }
 
-  /// Returns total number of persisted feedback records.
+  /// Returns the total count of stored feedback entries via parameterized query.
   Future<int> getFeedbackCount() async {
     try {
-      final db = await database;
-      final result = await db.rawQuery('SELECT COUNT(*) FROM $tableName');
+      final db = await initDB();
+      final result = await db.rawQuery(
+        'SELECT COUNT(*) AS total FROM $tableName',
+      );
       return Sqflite.firstIntValue(result) ?? 0;
     } on DbFailure {
       rethrow;
     } catch (e) {
       throw DbFailure(
-        message: 'Failed to count feedback entries.',
+        message: 'Failed to count stored feedback entries.',
         cause: e,
       );
     }
   }
 
-  /// Deletes a feedback record by [id].
+  /// Deletes a single feedback entry by parameterized [id].
   Future<void> deleteFeedback(int id) async {
     try {
-      final db = await database;
-      await db.delete(tableName, where: 'id = ?', whereArgs: [id]);
+      final db = await initDB();
+      await db.delete(
+        tableName,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
     } on DbFailure {
       rethrow;
     } catch (e) {
@@ -132,12 +144,12 @@ class DatabaseService {
     }
   }
 
-  /// Closes the underlying SQLite connection.
+  /// Closes the open SQLite database handle.
   Future<void> close() async {
     await _database?.close();
     _database = null;
   }
 }
 
-/// Default sqflite factory delegating to top-level sqflite functions.
+/// Default sqflite [DatabaseFactory] instance.
 DatabaseFactory get databaseFactorySqflite => databaseFactory;

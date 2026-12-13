@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../data/models/feedback_entry.dart';
 import '../../logic/auth_bloc/auth_bloc.dart';
 import '../../logic/feedback_form_bloc/feedback_form_bloc.dart';
 import '../widgets/feedback_text_field.dart';
@@ -11,7 +10,7 @@ import '../widgets/step_progress_header.dart';
 import 'bug_description_screen.dart';
 import 'login_screen.dart';
 
-/// Step 1: Collects reporter identity, feedback category, and severity.
+/// Step 1: Collects reporter name, email, and contact information.
 class UserDetailsScreen extends StatefulWidget {
   const UserDetailsScreen({super.key});
 
@@ -23,35 +22,22 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
-  late FeedbackCategory _selectedCategory;
-  late FeedbackSeverity _selectedSeverity;
+  late final TextEditingController _contactController;
 
   @override
   void initState() {
     super.initState();
     final formState = context.read<FeedbackFormBloc>().state;
-    final authState = context.read<AuthBloc>().state;
-    final authUser =
-        authState is AuthAuthenticated ? authState.user : null;
-
-    _nameController = TextEditingController(
-      text: formState.reporterName.isNotEmpty
-          ? formState.reporterName
-          : (authUser?.displayName ?? ''),
-    );
-    _emailController = TextEditingController(
-      text: formState.reporterEmail.isNotEmpty
-          ? formState.reporterEmail
-          : (authUser?.email ?? ''),
-    );
-    _selectedCategory = formState.category;
-    _selectedSeverity = formState.severity;
+    _nameController = TextEditingController(text: formState.userName);
+    _emailController = TextEditingController(text: formState.userEmail);
+    _contactController = TextEditingController(text: formState.userContact);
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _contactController.dispose();
     super.dispose();
   }
 
@@ -60,10 +46,9 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
 
     context.read<FeedbackFormBloc>().add(
           FeedbackUserDetailsUpdated(
-            reporterName: _nameController.text,
-            reporterEmail: _emailController.text,
-            category: _selectedCategory,
-            severity: _selectedSeverity,
+            userName: _nameController.text,
+            userEmail: _emailController.text,
+            userContact: _contactController.text,
           ),
         );
 
@@ -76,8 +61,6 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return BlocListener<AuthBloc, AuthState>(
       listener: (context, state) {
         if (state is AuthUnauthenticated) {
@@ -109,9 +92,9 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                 const StepProgressHeader(
                   currentStep: 1,
                   totalSteps: 3,
-                  title: 'Reporter details',
+                  title: 'User details',
                   subtitle:
-                      'Tell us who is reporting and classify the feedback.',
+                      'Enter the reporter name, email, and contact number.',
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 FeedbackTextField(
@@ -121,7 +104,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                   textInputAction: TextInputAction.next,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Please enter your name.';
+                      return 'Please enter the user name.';
                     }
                     return null;
                   },
@@ -132,7 +115,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                   label: 'Email Address',
                   hint: 'alex@company.com',
                   keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.done,
+                  textInputAction: TextInputAction.next,
                   validator: (value) {
                     final text = value?.trim() ?? '';
                     if (text.isEmpty || !text.contains('@')) {
@@ -141,47 +124,19 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Category',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: FeedbackCategory.values.map((category) {
-                    return ChoiceChip(
-                      label: Text(category.label),
-                      selected: _selectedCategory == category,
-                      onSelected: (_) {
-                        setState(() => _selectedCategory = category);
-                      },
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Severity',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: FeedbackSeverity.values.map((severity) {
-                    return ChoiceChip(
-                      label: Text(severity.label),
-                      selected: _selectedSeverity == severity,
-                      onSelected: (_) {
-                        setState(() => _selectedSeverity = severity);
-                      },
-                    );
-                  }).toList(),
+                const SizedBox(height: AppSpacing.md),
+                FeedbackTextField(
+                  controller: _contactController,
+                  label: 'Contact Number / Handle',
+                  hint: '+1 555 019 2834',
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.done,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter a contact number or handle.';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 PrimaryButton(

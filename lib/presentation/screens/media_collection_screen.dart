@@ -10,7 +10,7 @@ import '../widgets/status_banner.dart';
 import '../widgets/step_progress_header.dart';
 import 'thank_you_screen.dart';
 
-/// Step 3: Collects optional screenshots/photos and submits the feedback entry.
+/// Step 3: Collects optional screenshots/images/videos and submits the entry.
 class MediaCollectionScreen extends StatelessWidget {
   const MediaCollectionScreen({super.key});
 
@@ -41,9 +41,9 @@ class MediaCollectionScreen extends StatelessWidget {
                 const StepProgressHeader(
                   currentStep: 3,
                   totalSteps: 3,
-                  title: 'Attach screenshots',
+                  title: 'Attach screenshots or video',
                   subtitle:
-                      'Optional visual evidence helps engineering resolve bugs faster.',
+                      'Attached media is safely copied to Downloads/FeedbackCollector.',
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 Row(
@@ -56,10 +56,10 @@ class MediaCollectionScreen extends StatelessWidget {
                                 .read<FeedbackFormBloc>()
                                 .add(const FeedbackGalleryImagesRequested()),
                         icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Gallery'),
+                        label: const Text('Images'),
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.md),
+                    const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: isBusy
@@ -69,6 +69,18 @@ class MediaCollectionScreen extends StatelessWidget {
                                 .add(const FeedbackCameraCaptureRequested()),
                         icon: const Icon(Icons.photo_camera_outlined),
                         label: const Text('Camera'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: isBusy
+                            ? null
+                            : () => context
+                                .read<FeedbackFormBloc>()
+                                .add(const FeedbackVideoPickRequested()),
+                        icon: const Icon(Icons.videocam_outlined),
+                        label: const Text('Video'),
                       ),
                     ),
                   ],
@@ -87,7 +99,7 @@ class MediaCollectionScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: AppSpacing.sm),
                           Text(
-                            'No screenshots attached yet',
+                            'No media attached yet',
                             style: Theme.of(context)
                                 .textTheme
                                 .titleSmall
@@ -128,12 +140,19 @@ class MediaCollectionScreen extends StatelessWidget {
                   isLoading: state.status == FeedbackFormStatus.submitting,
                   onPressed: () {
                     final authState = context.read<AuthBloc>().state;
-                    final userId = authState is AuthAuthenticated
-                        ? authState.user.uid
-                        : 'local_user';
-                    context
-                        .read<FeedbackFormBloc>()
-                        .add(FeedbackSubmitted(userId: userId));
+                    final ownerName = authState is AuthAuthenticated
+                        ? authState.user.displayName
+                        : 'Device Owner';
+                    final ownerEmail = authState is AuthAuthenticated
+                        ? authState.user.email
+                        : 'owner@local.device';
+
+                    context.read<FeedbackFormBloc>().add(
+                          FeedbackSubmitted(
+                            deviceOwnerName: ownerName,
+                            deviceOwnerEmail: ownerEmail,
+                          ),
+                        );
                   },
                 ),
               ],

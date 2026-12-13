@@ -9,34 +9,30 @@ sealed class FeedbackFormEvent extends Equatable {
 
 final class FeedbackUserDetailsUpdated extends FeedbackFormEvent {
   const FeedbackUserDetailsUpdated({
-    required this.reporterName,
-    required this.reporterEmail,
-    required this.category,
-    required this.severity,
+    required this.userName,
+    required this.userEmail,
+    required this.userContact,
   });
 
-  final String reporterName;
-  final String reporterEmail;
-  final FeedbackCategory category;
-  final FeedbackSeverity severity;
+  final String userName;
+  final String userEmail;
+  final String userContact;
 
   @override
-  List<Object?> get props => [reporterName, reporterEmail, category, severity];
+  List<Object?> get props => [userName, userEmail, userContact];
 }
 
 final class FeedbackBugDescriptionUpdated extends FeedbackFormEvent {
   const FeedbackBugDescriptionUpdated({
-    required this.title,
-    required this.description,
-    this.stepsToReproduce,
+    required this.bugTitle,
+    required this.bugDescription,
   });
 
-  final String title;
-  final String description;
-  final String? stepsToReproduce;
+  final String bugTitle;
+  final String bugDescription;
 
   @override
-  List<Object?> get props => [title, description, stepsToReproduce];
+  List<Object?> get props => [bugTitle, bugDescription];
 }
 
 final class FeedbackGalleryImagesRequested extends FeedbackFormEvent {
@@ -45,6 +41,10 @@ final class FeedbackGalleryImagesRequested extends FeedbackFormEvent {
 
 final class FeedbackCameraCaptureRequested extends FeedbackFormEvent {
   const FeedbackCameraCaptureRequested();
+}
+
+final class FeedbackVideoPickRequested extends FeedbackFormEvent {
+  const FeedbackVideoPickRequested();
 }
 
 final class FeedbackMediaRemoved extends FeedbackFormEvent {
@@ -57,12 +57,16 @@ final class FeedbackMediaRemoved extends FeedbackFormEvent {
 }
 
 final class FeedbackSubmitted extends FeedbackFormEvent {
-  const FeedbackSubmitted({required this.userId});
+  const FeedbackSubmitted({
+    required this.deviceOwnerName,
+    required this.deviceOwnerEmail,
+  });
 
-  final String userId;
+  final String deviceOwnerName;
+  final String deviceOwnerEmail;
 
   @override
-  List<Object?> get props => [userId];
+  List<Object?> get props => [deviceOwnerName, deviceOwnerEmail];
 }
 
 final class FeedbackFormReset extends FeedbackFormEvent {

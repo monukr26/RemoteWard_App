@@ -12,39 +12,45 @@ class _FakeFeedbackRepository implements FeedbackRepository {
 
   @override
   Future<FeedbackEntry> submitFeedback({
-    required String userId,
-    required String reporterName,
-    required String reporterEmail,
-    required FeedbackCategory category,
-    required FeedbackSeverity severity,
-    required String title,
-    required String description,
-    String? stepsToReproduce,
+    required String deviceOwnerName,
+    required String deviceOwnerEmail,
+    required String userName,
+    required String userEmail,
+    required String userContact,
+    required String bugTitle,
+    required String bugDescription,
     List<String> mediaPaths = const [],
   }) async {
     if (shouldFail) {
       throw const DbFailure(message: 'Simulated SQLite insert failure');
     }
     final now = DateTime.utc(2026, 12, 13);
+    const uuid = '11111111-2222-3333-4444-555555555555';
+    const userDevice = 'Google Pixel 9 (Android 15, SDK 35)';
     return FeedbackEntry(
       id: 1,
-      userId: userId,
-      reporterName: reporterName,
-      reporterEmail: reporterEmail,
-      category: category,
-      severity: severity,
-      title: title,
-      description: description,
-      stepsToReproduce: stepsToReproduce,
+      entryUuid: uuid,
+      deviceOwnerName: deviceOwnerName,
+      deviceOwnerEmail: deviceOwnerEmail,
+      userName: userName,
+      userEmail: userEmail,
+      userContact: userContact,
+      bugTitle: bugTitle,
+      bugDescription: bugDescription,
+      userDevice: userDevice,
       mediaPaths: mediaPaths,
-      deviceModel: 'Pixel 9',
-      osVersion: 'Android 15 (API 35)',
-      appVersion: '1.0.0+1',
-      checksum: FeedbackEntry.generateChecksum(
-        userId: userId,
-        reporterEmail: reporterEmail,
-        title: title,
-        description: description,
+      integrityHash: FeedbackEntry.computeIntegrityHash(
+        entryUuid: uuid,
+        deviceOwnerName: deviceOwnerName,
+        deviceOwnerEmail: deviceOwnerEmail,
+        userName: userName,
+        userEmail: userEmail,
+        userContact: userContact,
+        bugTitle: bugTitle,
+        bugDescription: bugDescription,
+        userDevice: userDevice,
+        mediaPaths: mediaPaths,
+        syncStatus: 'PENDING',
         createdAt: now,
       ),
       createdAt: now,
@@ -58,10 +64,10 @@ class _FakeFeedbackRepository implements FeedbackRepository {
   Future<int> getFeedbackCount() async => 0;
 
   @override
-  Future<ExportResult> exportFeedbackToDownloads() async {
+  Future<ExportResult> exportCsvToDownloads() async {
     return const ExportResult(
-      fileName: 'export.csv',
-      locationUri: 'content://downloads/export.csv',
+      fileName: 'feedback_export_20261213_120000.csv',
+      locationUri: 'content://downloads/feedback_export_20261213_120000.csv',
       recordCount: 1,
     );
   }
@@ -77,6 +83,11 @@ class _FakeMediaService extends MediaService {
   Future<String?> captureFromCamera({int imageQuality = 85}) async {
     return '/tmp/camera_1.jpg';
   }
+
+  @override
+  Future<String?> pickVideoFromGallery() async {
+    return '/tmp/repro_1.mp4';
+  }
 }
 
 void main() {
@@ -90,7 +101,7 @@ void main() {
 
   group('FeedbackFormBloc', () {
     blocTest<FeedbackFormBloc, FeedbackFormState>(
-      'updates details, description, attaches gallery media, and submits cleanly',
+      'updates details, bug description, attaches media, and submits cleanly',
       build: () => FeedbackFormBloc(
         feedbackRepository: repository,
         mediaService: mediaService,
@@ -98,26 +109,30 @@ void main() {
       act: (bloc) => bloc
         ..add(
           const FeedbackUserDetailsUpdated(
-            reporterName: 'Alex Rivera',
-            reporterEmail: 'alex@example.com',
-            category: FeedbackCategory.crash,
-            severity: FeedbackSeverity.high,
+            userName: 'Alex Rivera',
+            userEmail: 'alex@example.com',
+            userContact: '+15550192834',
           ),
         )
         ..add(
           const FeedbackBugDescriptionUpdated(
-            title: 'App crashes on export',
-            description: 'Tapping export button causes an immediate crash.',
+            bugTitle: 'App crashes on export',
+            bugDescription: 'Tapping export button causes an immediate crash.',
           ),
         )
         ..add(const FeedbackGalleryImagesRequested())
-        ..add(const FeedbackSubmitted(userId: 'uid-123')),
+        ..add(
+          const FeedbackSubmitted(
+            deviceOwnerName: 'Monu',
+            deviceOwnerEmail: 'owner@example.com',
+          ),
+        ),
       expect: () => [
         isA<FeedbackFormState>()
-            .having((s) => s.reporterName, 'reporterName', 'Alex Rivera')
-            .having((s) => s.category, 'category', FeedbackCategory.crash),
+            .having((s) => s.userName, 'userName', 'Alex Rivera')
+            .having((s) => s.userContact, 'userContact', '+15550192834'),
         isA<FeedbackFormState>()
-            .having((s) => s.title, 'title', 'App crashes on export'),
+            .having((s) => s.bugTitle, 'bugTitle', 'App crashes on export'),
         isA<FeedbackFormState>()
             .having((s) => s.status, 'status', FeedbackFormStatus.pickingMedia),
         isA<FeedbackFormState>()
@@ -127,7 +142,8 @@ void main() {
             .having((s) => s.status, 'status', FeedbackFormStatus.submitting),
         isA<FeedbackFormState>()
             .having((s) => s.status, 'status', FeedbackFormStatus.submitted)
-            .having((s) => s.submittedEntry?.id, 'submittedEntry.id', 1),
+            .having((s) => s.submittedEntry?.id, 'submittedEntry.id', 1)
+            .having((s) => s.submittedEntry?.syncStatus, 'syncStatus', 'PENDING'),
       ],
     );
 
@@ -140,7 +156,12 @@ void main() {
           mediaService: mediaService,
         );
       },
-      act: (bloc) => bloc.add(const FeedbackSubmitted(userId: 'uid-123')),
+      act: (bloc) => bloc.add(
+        const FeedbackSubmitted(
+          deviceOwnerName: 'Monu',
+          deviceOwnerEmail: 'owner@example.com',
+        ),
+      ),
       expect: () => [
         isA<FeedbackFormState>()
             .having((s) => s.status, 'status', FeedbackFormStatus.submitting),

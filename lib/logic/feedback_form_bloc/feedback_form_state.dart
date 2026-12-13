@@ -10,39 +10,33 @@ enum FeedbackFormStatus {
 
 class FeedbackFormState extends Equatable {
   const FeedbackFormState({
-    this.reporterName = '',
-    this.reporterEmail = '',
-    this.category = FeedbackCategory.bug,
-    this.severity = FeedbackSeverity.medium,
-    this.title = '',
-    this.description = '',
-    this.stepsToReproduce = '',
+    this.userName = '',
+    this.userEmail = '',
+    this.userContact = '',
+    this.bugTitle = '',
+    this.bugDescription = '',
     this.mediaPaths = const [],
     this.status = FeedbackFormStatus.editing,
     this.submittedEntry,
     this.failure,
   });
 
-  final String reporterName;
-  final String reporterEmail;
-  final FeedbackCategory category;
-  final FeedbackSeverity severity;
-  final String title;
-  final String description;
-  final String stepsToReproduce;
+  final String userName;
+  final String userEmail;
+  final String userContact;
+  final String bugTitle;
+  final String bugDescription;
   final List<String> mediaPaths;
   final FeedbackFormStatus status;
   final FeedbackEntry? submittedEntry;
   final Failure? failure;
 
   FeedbackFormState copyWith({
-    String? reporterName,
-    String? reporterEmail,
-    FeedbackCategory? category,
-    FeedbackSeverity? severity,
-    String? title,
-    String? description,
-    String? stepsToReproduce,
+    String? userName,
+    String? userEmail,
+    String? userContact,
+    String? bugTitle,
+    String? bugDescription,
     List<String>? mediaPaths,
     FeedbackFormStatus? status,
     FeedbackEntry? submittedEntry,
@@ -50,13 +44,11 @@ class FeedbackFormState extends Equatable {
     bool clearFailure = false,
   }) {
     return FeedbackFormState(
-      reporterName: reporterName ?? this.reporterName,
-      reporterEmail: reporterEmail ?? this.reporterEmail,
-      category: category ?? this.category,
-      severity: severity ?? this.severity,
-      title: title ?? this.title,
-      description: description ?? this.description,
-      stepsToReproduce: stepsToReproduce ?? this.stepsToReproduce,
+      userName: userName ?? this.userName,
+      userEmail: userEmail ?? this.userEmail,
+      userContact: userContact ?? this.userContact,
+      bugTitle: bugTitle ?? this.bugTitle,
+      bugDescription: bugDescription ?? this.bugDescription,
       mediaPaths: mediaPaths ?? this.mediaPaths,
       status: status ?? this.status,
       submittedEntry: submittedEntry ?? this.submittedEntry,
@@ -66,13 +58,11 @@ class FeedbackFormState extends Equatable {
 
   @override
   List<Object?> get props => [
-        reporterName,
-        reporterEmail,
-        category,
-        severity,
-        title,
-        description,
-        stepsToReproduce,
+        userName,
+        userEmail,
+        userContact,
+        bugTitle,
+        bugDescription,
         mediaPaths,
         status,
         submittedEntry,

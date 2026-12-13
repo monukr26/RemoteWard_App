@@ -29,7 +29,7 @@ Future<void> main() async {
     );
   }
 
-  await setupServiceLocator();
+  await setupLocator();
 
   runApp(const FeedbackCollectorApp());
 }
