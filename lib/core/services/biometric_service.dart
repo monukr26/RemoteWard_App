@@ -1,0 +1,76 @@
+import 'package:flutter/services.dart';
+import 'package:local_auth/local_auth.dart';
+
+import '../errors/failures.dart';
+
+/// Low-level wrapper over `local_auth` for biometric verification gates.
+class BiometricService {
+  BiometricService({LocalAuthentication? localAuth})
+      : _localAuth = localAuth ?? LocalAuthentication();
+
+  final LocalAuthentication _localAuth;
+
+  /// Checks whether device hardware supports biometrics or device credentials.
+  Future<bool> isDeviceSupported() async {
+    try {
+      final supported = await _localAuth.isDeviceSupported();
+      final canCheck = await _localAuth.canCheckBiometrics;
+      return supported || canCheck;
+    } catch (e) {
+      throw BiometricFailure(
+        message: 'Failed to inspect device biometric capabilities.',
+        cause: e,
+      );
+    }
+  }
+
+  /// Prompts the user for biometric / device credential verification.
+  Future<bool> authenticate({
+    String reason = 'Verify your identity to export feedback records.',
+  }) async {
+    try {
+      final supported = await isDeviceSupported();
+      if (!supported) {
+        throw const BiometricFailure(
+          message: 'Biometric or device credential security is unavailable.',
+          code: 'not_supported',
+        );
+      }
+
+      final authenticated = await _localAuth.authenticate(
+        localizedReason: reason,
+        biometricOnly: false,
+        sensitiveTransaction: true,
+        persistAcrossBackgrounding: true,
+      );
+
+      if (!authenticated) {
+        throw const BiometricFailure(
+          message: 'Biometric verification was cancelled or did not match.',
+          code: 'auth_failed',
+        );
+      }
+
+      return true;
+    } on BiometricFailure {
+      rethrow;
+    } on LocalAuthException catch (e) {
+      throw BiometricFailure(
+        message: e.description ?? 'Biometric authentication failed.',
+        code: e.code.name,
+        cause: e,
+      );
+    } on PlatformException catch (e) {
+      throw BiometricFailure(
+        message: e.message ?? 'Biometric prompt encountered a platform error.',
+        code: e.code,
+        cause: e,
+      );
+    } catch (e) {
+      throw BiometricFailure(
+        message: 'Unexpected error during biometric verification.',
+        cause: e,
+      );
+    }
+  }
+}
