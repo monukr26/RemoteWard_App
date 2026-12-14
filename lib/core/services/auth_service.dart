@@ -40,6 +40,11 @@ class AuthService {
   })  : _firebaseAuth = firebaseAuth,
         _googleSignIn = googleSignIn ?? GoogleSignIn.instance;
 
+  /// Web OAuth 2.0 Client ID from Firebase / Google Cloud project so Android
+  /// Credential Manager issues an ID token accepted by FirebaseAuth.
+  static const String _serverClientId =
+      '1098573287765-vevkq330j3p9bnsutj925ihpv2v2ooj7.apps.googleusercontent.com';
+
   final FirebaseAuth? _firebaseAuth;
   final GoogleSignIn _googleSignIn;
   bool _googleSignInInitialized = false;
@@ -58,7 +63,7 @@ class AuthService {
 
   Future<void> _ensureGoogleSignInInitialized() async {
     if (_googleSignInInitialized) return;
-    await _googleSignIn.initialize();
+    await _googleSignIn.initialize(serverClientId: _serverClientId);
     _googleSignInInitialized = true;
   }
 

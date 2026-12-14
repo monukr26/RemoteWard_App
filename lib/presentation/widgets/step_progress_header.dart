@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// Mobbin-inspired multi-step progress header for the feedback wizard.
+/// Mobbin-inspired multi-step progress header with animated step bars.
 class StepProgressHeader extends StatelessWidget {
   const StepProgressHeader({
     super.key,
@@ -27,18 +27,41 @@ class StepProgressHeader extends StatelessWidget {
       children: [
         Row(
           children: List.generate(totalSteps, (index) {
-            final active = index < currentStep;
+            final isCompletedOrCurrent = index < currentStep;
+            final isCurrent = index == currentStep - 1;
+            final trackColor =
+                colorScheme.outlineVariant.withValues(alpha: 0.45);
+
             return Expanded(
               child: Container(
                 height: 5,
                 margin: EdgeInsets.only(
                   right: index == totalSteps - 1 ? 0 : AppSpacing.sm,
                 ),
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: active
-                      ? colorScheme.primary
-                      : colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  color: trackColor,
                   borderRadius: BorderRadius.circular(AppRadii.pill),
+                ),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                    begin: isCurrent ? 0.0 : (isCompletedOrCurrent ? 1.0 : 0.0),
+                    end: isCompletedOrCurrent ? 1.0 : 0.0,
+                  ),
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, fillFactor, _) {
+                    return FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: fillFactor,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary,
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             );

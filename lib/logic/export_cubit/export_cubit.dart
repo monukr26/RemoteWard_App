@@ -23,19 +23,19 @@ class ExportCubit extends Cubit<ExportState> {
 
   /// Authenticates the device owner and exports all stored feedback entries.
   Future<void> exportWithBiometricGate() async {
-    emit(const ExportAuthenticating());
+    emit(const ExportLoading(message: 'Verifying biometrics...'));
     try {
       await _biometricService.authenticateOwner(
         reason: 'Authenticate to export feedback data to Downloads.',
       );
-      emit(const ExportInProgress());
+      emit(const ExportLoading(message: 'Exporting CSV...'));
       final result = await _feedbackRepository.exportCsvToDownloads();
       emit(ExportSuccess(result));
     } on Failure catch (failure) {
-      emit(ExportError(failure));
+      emit(ExportFailure(failure));
     } catch (e) {
       emit(
-        ExportError(
+        ExportFailure(
           StorageFailure(
             message: 'Unexpected failure while exporting feedback CSV.',
             cause: e,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/navigation/smooth_page_route.dart';
 import '../../core/theme/app_theme.dart';
 import '../../logic/auth_bloc/auth_bloc.dart';
 import '../../logic/feedback_form_bloc/feedback_form_bloc.dart';
@@ -24,7 +25,7 @@ class MediaCollectionScreen extends StatelessWidget {
             if (state.status == FeedbackFormStatus.submitted &&
                 state.submittedEntry != null) {
               Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute<void>(
+                SmoothPageRoute<void>(
                   builder: (_) => ThankYouScreen(entry: state.submittedEntry!),
                 ),
                 (route) => route.isFirst,
@@ -49,38 +50,38 @@ class MediaCollectionScreen extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: isBusy
+                      child: _MediaSourceButton(
+                        icon: Icons.photo_library_outlined,
+                        label: 'Images',
+                        onTap: isBusy
                             ? null
                             : () => context
                                 .read<FeedbackFormBloc>()
                                 .add(const FeedbackGalleryImagesRequested()),
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Images'),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: isBusy
+                      child: _MediaSourceButton(
+                        icon: Icons.photo_camera_outlined,
+                        label: 'Camera',
+                        onTap: isBusy
                             ? null
                             : () => context
                                 .read<FeedbackFormBloc>()
                                 .add(const FeedbackCameraCaptureRequested()),
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: const Text('Camera'),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: isBusy
+                      child: _MediaSourceButton(
+                        icon: Icons.videocam_outlined,
+                        label: 'Video',
+                        onTap: isBusy
                             ? null
                             : () => context
                                 .read<FeedbackFormBloc>()
                                 .add(const FeedbackVideoPickRequested()),
-                        icon: const Icon(Icons.videocam_outlined),
-                        label: const Text('Video'),
                       ),
                     ),
                   ],
@@ -100,6 +101,7 @@ class MediaCollectionScreen extends StatelessWidget {
                           const SizedBox(height: AppSpacing.sm),
                           Text(
                             'No media attached yet',
+                            textAlign: TextAlign.center,
                             style: Theme.of(context)
                                 .textTheme
                                 .titleSmall
@@ -108,6 +110,7 @@ class MediaCollectionScreen extends StatelessWidget {
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             'You can still submit feedback without attachments.',
+                            textAlign: TextAlign.center,
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall
@@ -158,6 +161,68 @@ class MediaCollectionScreen extends StatelessWidget {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _MediaSourceButton extends StatelessWidget {
+  const _MediaSourceButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDisabled = onTap == null;
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(AppRadii.md),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: 14,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Opacity(
+            opacity: isDisabled ? 0.5 : 1.0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 22,
+                  color: theme.colorScheme.secondary,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.secondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

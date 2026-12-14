@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/navigation/smooth_page_route.dart';
 import '../../core/theme/app_theme.dart';
 import '../../logic/auth_bloc/auth_bloc.dart';
 import '../widgets/primary_button.dart';
@@ -21,7 +22,7 @@ class LoginScreen extends StatelessWidget {
           listener: (context, state) {
             if (state is AuthAuthenticated) {
               Navigator.of(context).pushReplacement(
-                MaterialPageRoute<void>(
+                SmoothPageRoute<void>(
                   builder: (_) => const UserDetailsScreen(),
                 ),
               );

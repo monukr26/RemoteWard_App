@@ -34,7 +34,8 @@ class BiometricService {
       final supported = await isDeviceSupported();
       if (!supported) {
         throw const BiometricFailure(
-          message: 'Biometric or device credential security is unavailable.',
+          message:
+              'Set up a screen lock PIN, password, or biometric in device settings to export CSV.',
           code: 'not_supported',
         );
       }
@@ -58,7 +59,7 @@ class BiometricService {
       rethrow;
     } on LocalAuthException catch (e) {
       throw BiometricFailure(
-        message: e.description ?? 'Biometric authentication failed.',
+        message: _friendlyLocalAuthMessage(e),
         code: e.code.name,
         cause: e,
       );
@@ -73,6 +74,27 @@ class BiometricService {
         message: 'Unexpected error during biometric verification.',
         cause: e,
       );
+    }
+  }
+
+  String _friendlyLocalAuthMessage(LocalAuthException e) {
+    if (e.description != null && e.description!.trim().isNotEmpty) {
+      return e.description!;
+    }
+    switch (e.code) {
+      case LocalAuthExceptionCode.userCanceled:
+      case LocalAuthExceptionCode.systemCanceled:
+        return 'Authentication was cancelled.';
+      case LocalAuthExceptionCode.noCredentialsSet:
+      case LocalAuthExceptionCode.noBiometricsEnrolled:
+        return 'Set up a device PIN, pattern, password, or biometric in Settings first.';
+      case LocalAuthExceptionCode.temporaryLockout:
+      case LocalAuthExceptionCode.biometricLockout:
+        return 'Too many failed attempts. Unlock with your device PIN/password or try again later.';
+      case LocalAuthExceptionCode.timeout:
+        return 'Authentication timed out. Please try again.';
+      default:
+        return 'Owner verification failed (${e.code.name}).';
     }
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/navigation/smooth_page_route.dart';
 import '../../core/theme/app_theme.dart';
 import '../../logic/feedback_form_bloc/feedback_form_bloc.dart';
 import '../widgets/feedback_text_field.dart';
@@ -47,7 +48,7 @@ class _BugDescriptionScreenState extends State<BugDescriptionScreen> {
         );
 
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      SmoothPageRoute<void>(
         builder: (_) => const MediaCollectionScreen(),
       ),
     );

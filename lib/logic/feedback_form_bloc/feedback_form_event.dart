@@ -72,3 +72,6 @@ final class FeedbackSubmitted extends FeedbackFormEvent {
 final class FeedbackFormReset extends FeedbackFormEvent {
   const FeedbackFormReset();
 }
+
+/// Alias matching the ResetFeedbackForm naming convention.
+typedef ResetFeedbackForm = FeedbackFormReset;

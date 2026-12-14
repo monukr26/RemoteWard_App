@@ -11,12 +11,13 @@ final class ExportInitial extends ExportState {
   const ExportInitial();
 }
 
-final class ExportAuthenticating extends ExportState {
-  const ExportAuthenticating();
-}
+final class ExportLoading extends ExportState {
+  const ExportLoading({this.message = 'Exporting CSV...'});
 
-final class ExportInProgress extends ExportState {
-  const ExportInProgress();
+  final String message;
+
+  @override
+  List<Object?> get props => [message];
 }
 
 final class ExportSuccess extends ExportState {
@@ -28,8 +29,8 @@ final class ExportSuccess extends ExportState {
   List<Object?> get props => [result];
 }
 
-final class ExportError extends ExportState {
-  const ExportError(this.failure);
+final class ExportFailure extends ExportState {
+  const ExportFailure(this.failure);
 
   final Failure failure;
 
