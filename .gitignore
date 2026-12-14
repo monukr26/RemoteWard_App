@@ -49,3 +49,6 @@ app.*.map.json
 .env
 .env.*
 .flutter-plugins
+
+# Firebase secret config
+android/app/google-services.json
