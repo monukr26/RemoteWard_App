@@ -1,6 +1,6 @@
 {
-    "name": "remoeward_app",
-    "short_name": "remoeward_app",
+    "name": "remoteward_app",
+    "short_name": "remoteward_app",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

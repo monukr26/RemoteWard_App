@@ -5,10 +5,10 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = remoeward_app
+PRODUCT_NAME = remoteward_app
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.test.remoteward.remoewardApp
+PRODUCT_BUNDLE_IDENTIFIER = com.test.remoteward.remotewardApp
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 com.test.remoteward. All rights reserved.

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remoeward_app/core/di/service_locator.dart';
-import 'package:remoeward_app/main.dart';
+import 'package:remoteward_app/core/di/service_locator.dart';
+import 'package:remoteward_app/main.dart';
 
 void main() {
   setUp(() async {
